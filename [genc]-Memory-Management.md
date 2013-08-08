@@ -1,0 +1,106 @@
+[WIP]
+
+Terminology:
+- object:  everything that occupies memory on the heap
+- concrete type: the type of a value. Not a generic one, but a type with all type parameters resolved to concrete types
+- value:   a unique, concrete instance of some concrete type in the data-flow.
+- slot:    a haxe variable, an identifier, a field, anything that binds one out of a set of potentially many different concrete values
+- region:  a region is a datastructure to keep track of the lifetimes of values at compile-time, and boils down to a region of memory into which objects with same or closely-related lifetimes are allocated into, and released/freed/destroyed in a bulk operation.
+- origin (of a value): information about the scope and the concrete type of a value 
+- side-effects: every operation that potentially affects the life-time of a value (find a better term)
+
+## The general approach
+is using a hybrid between GC and region-based memory management. The intuition is that short-lived objects shouldn't put pressure on the GC, and that the lifetime of many short-lived objects can be determined at compile-time. The static analysis should allow us to identify short-lived objects, so we can determine at which point they can be destroyed safely. We probably won't be able to determine the life-time of all objects, or encounter cases where the analysis would become too hard or inefficient. For those cases, we need a solid fallback option, the GC, and a way to make these two approaches play nicely together. 
+
+## Static Analysis
+
+### Goals
+1. determine the lifetime of values, that is, the origin and last use of every value
+
+### Overview
+Use an interpreter that
+- takes all branches, instead of taking branches depending on current runtime values.
+- holds origin information about values instead of actual runtime values
+- collects information about side-effects that affect values during evaluation of the program, more precisely during the evaluation of functions, their scopes, and in the scopes of blocks that are used for static initialization.
+
+#### Side Effects
+Side effects are the main issue. Potentially, on every function call, on every property access, any value could be assigned to some static or instance field, become part of a closures environment, and thus directly or indirectly become accessible from somewhere else, sometime later, and therefore these assignments affect the lifetime of a value.
+
+Consider some callees and their callers:
+
+    class C {
+
+        var a:A;
+        static var arr:Array<A>;
+
+        function caller0() {
+            var a = new A();
+            var b = new B();
+            return callee0(a,b);
+        }
+        function callee0(a,b) { var ab = {a:a,b:b}; trace(ab); return ab; }
+
+        function caller1(){
+            var a = new A();
+            return callee0(a);
+        }
+        function callee1(a) { this.a = a; }
+
+        function caller2(){
+            var a = new A();
+            callee2(a);
+        }
+        function callee2(a) { arr.push(a); }
+    }
+
+    
+We can consider a callee memory-pure (callee0) if it doesn't assign any value to any slot outside the region of its caller. IOW, if we can destroy the returned value and all values that have been created during the call, and no dangling pointers would be left, we have a memory-pure function. 
+
+Callees that do assign to slots outside the region of their caller (callee1) cause side-effects. We have to come up with a mechanism that allows us to deal with these effects. 
+
+In the example of callee1 above, the lifetime of _a_ becomes dependent on the lifetime of the _this_ _C_ instance. This instance is represented as a value in our interpreter, so when evaluating callee1, we have to add a dependency of _a's_ lifetime to the region of "this'".
+
+In the example of callee2 above, the lifetime of _a_ becomes dependent on the lifetime of the static array C.arr, IOW, _a_ potentially lives forever, and it's, in the general case, impossible to track lifetimes of values that at some point end up in _C.arr_. This is one of the cases where I think it's reasonable to not try to determine the lifetime at compile-time any longer, but instead to use the (or a) fallback mechanism to allocate _a_.
+
+#### Evaluation
+
+For every step of the program we have to know, given the current environment/state of the program, how it affects the lifetimes of values. 
+
+##### Functions
+
+Since practically everything happens inside functions, and since functions are the primary method of code-reuse, it would be good to be able to transform functions into other functions that, when applied to a set of arguments, and the current state, return a list of side-effects and the new state of the program.
+
+something along the lines of 
+
+    type state = {global:value set, instance: value set, local: value set}
+    type evalfunc = state -> ~arguments:value set -> side_effect list * state
+
+##### Branches
+
+While we want to evaluate all branches, we of course can't just evaluate them one after another, letting each branch modify some shared state. Instead, we use an immutable datastructure for the state, and after evaluating each of the branches with exactly the same input-state, we merge the side-effects these branches might cause. A trivial example:
+
+    function one(b:{a:EnumA}) {
+        if (cond) b.a = A1(1)[1] else b.a = A2("foo")[2];
+    }
+    function two(b:{a:EnumA}) {
+        if (cond) b.a = A1(1)[1] else if (cond2) b.a = A2("foo")[2];
+    }
+
+1. before the branch, b.a holds some value [0]
+2. we construct a new EnumA value in both branches, and assign it to field b.a.
+3. after we have evaluated the branches
+  - for function one:
+a set of potential values [1|2] is bound to the slot representing b.a. Value [0] can't be bound to the slot anymore, because in every branch there has been an assignment of a different value.
+  - for function two:
+this is equivalent, except for the fact that there might not have been any assignment to b.a, value [0] could still be bound, and hence the set of potential values is [0|1|2].
+
+IOW, we have to take the exhaustiveness of assignments in alternative branches into account to accurately determine the potential lifetime of values.
+
+#### Classification
+
+It's obvious that we have many different scenarios to consider, to come up with a solid implementation, we have to deal with every single one of them. The first challenge is to identify these scenarios. 
+
+
+
+
+
