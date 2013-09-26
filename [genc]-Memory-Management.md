@@ -128,7 +128,7 @@ why is this clever? While a naive mark & sweep has to stop the program for a who
 
 Consider an allocation in the middle of the marking phase, while we have some black and grey objects:
 we store a ref to the object to another object that is marked either
-- white: we leave the allocated object white, since we 
+- white:  
 - grey:  in this case we check its references. After that step it's a black object.
 - black: same situation as after checking a grey one, 
 We then could either mark 
