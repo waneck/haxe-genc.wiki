@@ -6,3 +6,4 @@
 - inheritance
 - closures
 - static initialization code
+- optimizations
