@@ -1,3 +1,5 @@
+
+- common object header for all types
 - classes
 - enums
 - anonymous types
