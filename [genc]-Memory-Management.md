@@ -115,14 +115,14 @@ white: everything else              - (haven't been reached so far)
 black: empty set
 
 - during the marking phase
-white: haven't been reached so far
-grey:  live objects that are reachable, but the references haven't all been checked yet
-black: live objects that definitely don't reference garbage (IOW reference only black and grey and never white)
+    - white: haven't been reached so far
+    - grey:  live objects that are reachable, but the references haven't all been checked yet
+    - black: live objects that definitely don't reference garbage (IOW reference only black and grey and never white)
 
 - after a GC cycle is completed
-black: live objects 
-white: unreachable objects, garbage.
-grey:  empty set after a cycle is completed
+    - black: live objects 
+    - white: unreachable objects, garbage.
+    - grey:  empty set after a cycle is completed
 
 why is this clever? While a naive mark & sweep has to stop the program for a whole mark+sweep cycle, the tricolor invariants can, to a certain extent, be maintained while the program is running. 
 
