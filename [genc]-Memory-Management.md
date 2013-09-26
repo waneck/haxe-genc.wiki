@@ -101,6 +101,42 @@ IOW, we have to take the exhaustiveness of assignments in alternative branches i
 It's obvious that we have many different scenarios to consider, to come up with a solid implementation, we have to deal with every single one of them. The first challenge is to identify these scenarios. 
 
 
+## GC
+
+As we need something to get going, here some thoughts on the GC:
+
+roots: all statics and references on the stack and in registers, IOW, all objects that can currently be reached directly or while travelling down the stack.
+
+tricolor (white grey black) mark & sweep, what do the colors mean
+
+- at the beginning of the marking phase:
+grey:  all roots are initially grey - (reachable, but the references haven't all been checked yet) 
+white: everything else              - (haven't been reached so far)
+black: empty set
+
+- during the marking phase
+white: haven't been reached so far
+grey:  live objects that are reachable, but the references haven't all been checked yet
+black: live objects that definitely don't reference garbage (IOW reference only black and grey and never white)
+
+- after a GC cycle is completed
+black: live objects 
+white: unreachable objects, garbage.
+grey:  empty set after a cycle is completed
+
+why is this clever? While a naive mark & sweep has to stop the program for a whole mark+sweep cycle, the tricolor invariants can, to a certain extent, be maintained while the program is running. 
+
+Consider an allocation in the middle of the marking phase, while we have some black and grey objects:
+we store a ref to the object to another object that is marked either
+- white: we leave the allocated object white, since we 
+- grey:  in this case we check its references. After that step it's a black object.
+- black: same situation as after checking a grey one, 
+We then could either mark 
+the allocated object grey or check all references we've stored in the object, and then mark it black, too.
+
+
+
+
 
 
 
