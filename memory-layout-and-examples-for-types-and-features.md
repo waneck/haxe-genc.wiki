@@ -1,6 +1,7 @@
 - classes
 - enums
 - anonymous types
+- type parameters
 - interfaces
 - structural subtyping
 - inheritance
