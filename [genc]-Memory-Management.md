@@ -110,9 +110,9 @@ roots: all statics and references on the stack and in registers, IOW, all object
 tricolor (white grey black) mark & sweep, what do the colors mean
 
 - at the beginning of the marking phase:
-grey:  all roots are initially grey - (reachable, but the references haven't all been checked yet) 
-white: everything else              - (haven't been reached so far)
-black: empty set
+    - grey:  all roots are initially grey - (reachable, but the references haven't all been checked yet) 
+    - white: everything else              - (haven't been reached so far)
+    - black: empty set
 
 - during the marking phase
     - white: haven't been reached so far
