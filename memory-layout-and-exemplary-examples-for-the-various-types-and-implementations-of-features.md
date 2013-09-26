@@ -1,0 +1,8 @@
+- classes
+- enums
+- anonymous types
+- interfaces
+- structural subtyping
+- inheritance
+- closures
+- static initialization code
