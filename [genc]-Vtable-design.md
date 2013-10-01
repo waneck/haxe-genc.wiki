@@ -133,6 +133,73 @@ Interface hx_interface_cast(Dynamic *instance, char *target_interface)
 
 Of course, the hx_interface_cast can be further optimized to avoid doing a char* lookup, and also the interfaces variable can be laid down so a binary search is performed
 
+### Interfaces layout example
+
+Let's consider the following classes:
+
+```
+interface Interface
+{
+	function doInterface():Int; //slot 0
+}
+
+interface Unrelated
+{
+	function doUnrelated():Void; //slot 0
+}
+
+class A implements Unrelated
+{
+	function toString():String; //slot 0
+	function doUnrelated():Void; //slot 1
+}
+
+class B extends A implements Interface
+{
+	override function toString():String; //slot 0
+	function somethingElse():Void; //slot 2;
+	function doInterface():Int; //slot 3
+}
+
+```
+
+For class B, the vtable layout would look something like:
+```
+##########################################
+# slot #      name      # current_offset #
+########################################## begin of slots[]
+#   0  #  toString      # 0              #
+#   1  #  doUnrelated   # 1              #
+#   2  #  somethingElse # 2              #
+#   3  #  doInterface   # 3              #
+########################################## begin of interface Unrelated
+#   0  #  doUnrelated   # 4              #
+########################################## begin of interface Interface
+#   0  #  doInterface   # 5              #
+##########################################
+```
+
+That's a simplified version of the info our vtable will contain (current_offset is just the index in the slots[] array).
+
+Now let's say we have:
+```
+var a:Interface = cast someDynamic;
+```
+
+In order to call the functions correctly, we need to find (only one time, when the cast happens) what's the slots[] offset for Interface for this particular type.
+In the proposal, this would be in the "interface_info" array:
+
+```
+###########################
+#  interface  #   offset  #
+###########################
+# Unrelated   #     4     #
+# Interface   #     5     #
+###########################
+```
+So we do a lookup in this structure to see what's the slots[] offset for `Interface` in this type. When we find this, we can store at `struct Interface`'s `interface_offset` variable.
+This structure can be further optimized by: 1) using int hashes instead of the interface name; 2) laying them down sorted by the hash, so we can lookup for a hash by using a binary search instead of a linear lookup (may not be worth it though, as these arrays will *tend* to be small)
+
 ## Dynamic lookup
 Additionally, dynamic lookup can be performed using dynamic_offset and dynamic_len variables.
 
