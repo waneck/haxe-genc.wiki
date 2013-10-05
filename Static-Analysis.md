@@ -10,11 +10,12 @@
     - Null Analysis
         - Could it be null? 
         - Does it leave context?
-    - Side Effects Analysis
-        - Does it throw?
-        - What does it throw?
-    - Lifetime Analysis
+    - Side Effects & Lifetime Analysis
+        - Does a function potentially throw? If yes, which types?
+        - Is a function pure?
+        - Does a given function mutate its arguments? Which ones?
+        - Does a function assign to static/instance/context vars? Which ones?
+
         - How long does a value live? 
         - Does it leave context?
         - Which values have similar lifetimes and hence can be destroyed in bulk?
-
