@@ -4,6 +4,8 @@
 ##Goals
 - Type Statistics
     - How many concrete types of a given generic type exist?
+        - How many and which specializations would we need for a given generic function/method of a generic type?
+        - Which are the potential concrete instances of closures that are passed to a HOF/assigned to some var 
 - Flow Analysis
     - Null Analysis
         - Could it be null? 
