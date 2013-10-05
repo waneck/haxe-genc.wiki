@@ -23,5 +23,6 @@ var
         - How long does a value live? 
         - Does it leave context?
         - Which values have similar lifetimes and hence can be destroyed in bulk?
+
 ##Ideas
 - metadata to enforce immutability?
