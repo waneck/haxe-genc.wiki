@@ -29,3 +29,4 @@ var
 
 ##Ideas
 - metadata to enforce immutability?
+- metadata to enforce purity?
