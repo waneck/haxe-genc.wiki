@@ -11,5 +11,8 @@
     - Side Effects Analysis
         - Does it throw?
         - What does it throw?
+    - Lifetime Analysis
+        - How long does a value live? 
+        - Does it leave context?
 
 
