@@ -1,5 +1,5 @@
 ##Terminology
-concrete type: instantiation of generic types with applied type parameters, or type without type parameters
+- concrete type: instantiation of a generic type with applied (concrete) type parameters, or type without type parameters
 
 ##Goals
 - Type Statistics
