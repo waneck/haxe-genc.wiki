@@ -2,6 +2,8 @@
 concrete type: instantiation of generic types with applied type parameters, or type without type parameters
 
 ##Goals
+- Type Statistics
+    - How many concrete types of a given generic type exist?
 - Flow Analysis
     - Null Analysis
         - Could it be null? 
@@ -9,7 +11,5 @@ concrete type: instantiation of generic types with applied type parameters, or t
     - Side Effects Analysis
         - Does it throw?
         - What does it throw?
-- Type Statistics
-    - How many concrete types of a generic type exist?
 
 
