@@ -10,6 +10,8 @@ var
     - Which Interfaces are implemented by which classes? Does it make sense to specialize certain functions for the classes implementing an Interface?
     - Which types are coerced to which structural types? Can the fields be arranged to find a common layout, so the field lookup via dtable can be avoided?
     - which structural types can be grouped in a way so a single dtable can be used for more than one type?
+    - Which (private, implementation helper) types are isolated from the outside via their classes interface, so that the lifetime of their values entirely depends on the lifetime of their user-facing host-type, can we make use of that?
+    
 - Flow Analysis
     - Null Analysis
         - Could it be null? 
