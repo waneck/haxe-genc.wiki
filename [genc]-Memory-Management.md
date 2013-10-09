@@ -191,7 +191,7 @@ something along the lines of
     type state = {global:value set, instance: value set, local: value set}
     type evalfunc = state -> ~arguments:value set -> side_effect list * state
 
-##### Branches
+##### Branches (old)
 
 While we want to evaluate all branches, we of course can't just evaluate them one after another, letting each branch modify some shared state. Instead, we use an immutable datastructure for the state, and after evaluating each of the branches with exactly the same input-state, we merge the side-effects these branches might cause. A trivial example:
 
