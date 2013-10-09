@@ -164,21 +164,21 @@ It's obvious that this means we have to maintain a lot of states throughout or p
 - merging equivalent states into one before proceeding with evaluation
 - use knowledge about our values to reduce the number of branches we evaluate. Especially enums come to mind here, as they're only used in switches, and our representation of values allows us to only evaluate those cases, that actually match a specific constructor. Considering code like the following
 
-    enum X { [20 constructors] }
+        enum X { [20 constructors] }
     
-    function g(x:X) switch x { ... } 
-    function h(x:X) switch x { ... }
+        function g(x:X) switch x { ... } 
+        function h(x:X) switch x { ... }
+        
+        function f(s:String){
+            var x:X = deserialize(s);
+            g(x);
+            h(x);
+        }
 
-    function f(s:String){
-        var x:X = deserialize(s);
-        g(x);
-        h(x);
-    }
-
-We don't know which enum constructor x will be, but the deserialization code will instantiate and return each of those constructors in some branch, so we have at least 20 states when deserialize has returned.
+    We don't know which enum constructor x will be, but the deserialization code will instantiate and return each of those constructors in some branch, so we have at least 20 states when deserialize has returned.
 If we don't use our knowledge about these constructors, after evaluating g we'd have to handle 400 states instead of 20 and after evaluating h we'd be at 8000 states instead of 20.
 
-In the same way we could use conditionals that deal with integers to reduce the set of nested branches we evaluate. 
+    In the same way we could use conditionals that deal with integers to reduce the set of nested branches we evaluate. 
 
 - Completely skip branches that don't modify state we're interested in.
 
