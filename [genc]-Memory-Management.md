@@ -117,7 +117,14 @@ The order of dominance (from the perspective of the currently evaluated function
 
 So when we attach a value a to value b, if the lifetime of b is more dominant, a has to inherit that lifetime, as long as the reference exists. This implies that any value attached to a also inherits that lifetime, unless it has a more dominant lifetime itself. When we detach a from b, that change in lifetime again propagates through the values attached to a. Moreover if a is attached to b,c and d, and the dominance order is b > c > d, and we detach a from b, it has to inherit the next most dominant lifetime of c.
 
-Question: How do we implement this efficiently? 
+Question: How do we implement this propagation of dominance efficiently? 
+
+possible implementations:
+- store the dominance for each value and recursively update all attached values (on every change that affects it). Sounds very costly to me.
+
+- traverse the references to a value at specific points in the program wher we have to determine if the value survives (e.g. when leaving a block-scope or returning from a function). Also sounds costly, but I suspect it's probably cheaper than the option above.
+
+- ???
 
 
 ##### Functions
