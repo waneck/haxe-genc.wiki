@@ -94,16 +94,23 @@ consider this:
 We construct a new value v, which we assign to a field of x. This means that the lifetime of v now depends on the lifetime of x. We need a mechanism to compare these to be able to make a statement about the "dominant" lifetime for a value, we have to answer the Question "Which object that has a reference to our value has the longest remaining lifetime?".
 
 In order to do this, our values have to carry information about where they come from. In the above example:
+
 (4) x is obtained from a static var, it will survive when we return from the current function.
+
 (3) x is obtained from an instance var, it will survive
+
 (2) x is a function argument, it will survive
+
 (1) x is a locally constructed object, it won't survive return (5) and (7) but it will survive return (6).
 
 Let's say we obtain x using a call to a static function SomeClass.get_x(), this could mean either case (1) or case (4) as get_x could be implemented as
+
 (1) return new X()
+
 (4) return SomeClass.field.otherfield.x;
 
 The order of dominance (from the perspective of the currently evaluated function) is as follows:
+
 - Static values are most dominant, they might live forever
 - Arguments and Local instance field values are next, they will survive a return (but we can't say whether a field of a the local class instance is more dominant than an argument or not)
 - Locally constructed values are the least dominant, they just _might_ survive a return.
