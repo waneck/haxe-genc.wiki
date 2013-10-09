@@ -95,18 +95,14 @@ We construct a new value v, which we assign to a field of x. This means that the
 
 In order to do this, our values have to carry information about where they come from. In the above example:
 
-(4) x is obtained from a static var, it will survive when we return from the current function.
-
-(3) x is obtained from an instance var, it will survive
-
-(2) x is a function argument, it will survive
-
-(1) x is a locally constructed object, it won't survive return (5) and (7) but it will survive return (6).
+1. x is a locally constructed object, it won't survive return (5) and (7) but it will survive return (6).
+2. x is a function argument, it will survive
+3. x is obtained from an instance var, it will survive
+4. x is obtained from a static var, it will survive when we return from the current function.
 
 Let's say we obtain x using a call to a static function SomeClass.get_x(), this could mean either case (1) or case (4) as get_x could be implemented as
 
 (1) return new X()
-
 (4) return SomeClass.field.otherfield.x;
 
 The order of dominance (from the perspective of the currently evaluated function) is as follows:
@@ -125,6 +121,45 @@ possible implementations:
 - traverse the references to a value at specific points in the program wher we have to determine if the value survives (e.g. when leaving a block-scope or returning from a function). Also sounds costly, but I suspect it's probably cheaper than the option above.
 
 - ???
+
+##### Branches 
+
+We want to evaluate all branches in a given function, instead of one. Let S be the set of states of our program and S1, S2, .. SN specific states at some point during evaluation.
+
+Let B be the set of branching instructions in a given Block, let B1 .. Bi .. BN the individual instructions of B, and Bi1, Bi2 .. BiN the alternative branches of one such instruction.
+When we encounter a branching instruction B1, we have to take a snapshot of the current state Si, evaluate the branch and store the result in Si+1. Then we go back to state Si, evaluate BI2, store the result in Si+2, etc..
+
+After we have evaluated the last branch of Bi, we end up with N new states, from Si+1 .. Si+N. From this point on, we have N states to consider for every node, until we return from the function. 
+
+    function g(...){
+        if (cond) 5 ... 
+        else 6 ...
+    }
+
+    function f(...) {
+    if (cond){
+        1 ...
+    } else {
+        2 ...
+    } 
+    if (cond) {
+        3 ...
+    } else if (cond) {
+        4 ...
+    }
+    g(...);
+    }
+
+in the above example, before the call to g(), we have 4 states, that are computed by evaluating following sets of instructions:
+
+1, 3 -> S1
+1, 4 -> S2
+2, 3 -> S3
+2, 4 -> S4
+
+now we have to evaluate g with each of these states, to get the full picture of what f does to our values, which adds another 4 states, S1 .. S8
+
+It's obvious that this means we have to maintain a lot of states throughout or program. We can try to reduce that, by merging equivalent states into one, before proceeding with our evaluation.
 
 
 ##### Functions
@@ -194,7 +229,6 @@ we store a ref to the object to another object that is marked either
 - black: same situation as after checking a grey one, 
 We then could either mark 
 the allocated object grey or check all references we've stored in the object, and then mark it black, too.
-
 
 
 
