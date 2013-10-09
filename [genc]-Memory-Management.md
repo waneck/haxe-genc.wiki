@@ -150,7 +150,7 @@ After we have evaluated the last branch of Bi, we end up with N new states, from
     g(...);
     }
 
-in the above example, before the call to g(), we have 4 states, that are computed by evaluating following sets of instructions:
+in the above example, before the call to g(), we have 4 states, that are computed by evaluating following evaluation paths:
 
 - 1, 3 -> S1
 - 1, 4 -> S2
@@ -159,8 +159,28 @@ in the above example, before the call to g(), we have 4 states, that are compute
 
 now we have to evaluate g with each of these states, to get the full picture of what f does to our values, which adds another 4 states, S1 .. S8
 
-It's obvious that this means we have to maintain a lot of states throughout or program. We can try to reduce that, by merging equivalent states into one, before proceeding with our evaluation.
+It's obvious that this means we have to maintain a lot of states throughout or program. One challenge to make this a viable strategy for our static analysis approach is to find ways to reduce them. Ideas to that end: 
 
+- merging equivalent states into one before proceeding with evaluation
+- use knowledge about our values to reduce the number of branches we evaluate. Especially enums come to mind here, as they're only used in switches, and our representation of values allows us to only evaluate those cases, that actually match a specific constructor. Considering code like the following
+
+    enum X { [20 constructors] }
+    
+    function g(x:X) switch x { ... } 
+    function h(x:X) switch x { ... }
+
+    function f(s:String){
+        var x:X = deserialize(s);
+        g(x);
+        h(x);
+    }
+
+We don't know which enum constructor x will be, but the deserialization code will instantiate and return each of those constructors in some branch, so we have at least 20 states when deserialize has returned.
+If we don't use our knowledge about these constructors, after evaluating g we'd have to handle 400 states instead of 20 and after evaluating h we'd be at 8000 states instead of 20.
+
+In the same way we could use conditionals that deal with integers to reduce the set of nested branches we evaluate. 
+
+- Completely skip branches that don't modify state we're interested in.
 
 ##### Functions
 
