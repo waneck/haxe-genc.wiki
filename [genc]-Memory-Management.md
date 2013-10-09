@@ -152,10 +152,10 @@ After we have evaluated the last branch of Bi, we end up with N new states, from
 
 in the above example, before the call to g(), we have 4 states, that are computed by evaluating following sets of instructions:
 
-1, 3 -> S1
-1, 4 -> S2
-2, 3 -> S3
-2, 4 -> S4
+- 1, 3 -> S1
+- 1, 4 -> S2
+- 2, 3 -> S3
+- 2, 4 -> S4
 
 now we have to evaluate g with each of these states, to get the full picture of what f does to our values, which adds another 4 states, S1 .. S8
 
