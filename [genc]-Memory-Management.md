@@ -23,7 +23,8 @@ Use an interpreter that
 - holds origin information about values instead of actual runtime values
 - collects information about side-effects that affect values during evaluation of the program, more precisely during the evaluation of functions, their scopes, and in the scopes of blocks that are used for static initialization.
 
-#### Side Effects
+#### Evaluation & Side Effects
+
 Side effects are the main issue. Potentially, on every function call, on every property access, any value could be assigned to some static or instance field, become part of a closures environment, and thus directly or indirectly become accessible from somewhere else, sometime later, and therefore these assignments affect the lifetime of a value.
 
 Consider some callees and their callers:
@@ -62,9 +63,54 @@ In the example of callee1 above, the lifetime of _a_ becomes dependent on the li
 
 In the example of callee2 above, the lifetime of _a_ becomes dependent on the lifetime of the static array C.arr, IOW, _a_ potentially lives forever, and it's, in the general case, impossible to track lifetimes of values that at some point end up in _C.arr_. This is one of the cases where I think it's reasonable to not try to determine the lifetime at compile-time any longer, but instead to use the (or a) fallback mechanism to allocate _a_.
 
-#### Evaluation
 
 For every step of the program we have to know, given the current environment/state of the program, how it affects the lifetimes of values. 
+
+##### Lifetimes of values
+
+First, how do values get into our scope?
+1. they are constructed in this scope or in a subscope (in a function we call)
+2. they are accessed via function arguments
+3. they are accessed via fields of the class instance of the current method
+4. they are accessed via static fields
+
+consider this:
+
+    function f(...){
+        var x 
+            (1) { y = null, x = null }
+            (2) function f(x:T) { ...
+            (3) this.x;
+            (4) SomeClass.x;
+ 
+        var v = new V()
+        var x.v = v;
+        (5) return; 
+        (6) return x;
+        (7) return v;
+    }
+
+We construct a new value v, which we assign to a field of x. This means that the lifetime of v now depends on the lifetime of x. We need a mechanism to compare these to be able to make a statement about the "dominant" lifetime for a value, we have to answer the Question "Which object that has a reference to our value has the longest remaining lifetime?".
+
+In order to do this, our values have to carry information about where they come from. In the above example:
+(4) x is obtained from a static var, it will survive when we return from the current function.
+(3) x is obtained from an instance var, it will survive
+(2) x is a function argument, it will survive
+(1) x is a locally constructed object, it won't survive return (5) and (7) but it will survive return (6).
+
+Let's say we obtain x using a call to a static function SomeClass.get_x(), this could mean either case (1) or case (4) as get_x could be implemented as
+(1) return new X()
+(4) return SomeClass.field.otherfield.x;
+
+The order of dominance (from the perspective of the currently evaluated function) is as follows:
+- Static values are most dominant, they might live forever
+- Arguments and Local instance field values are next, they will survive a return (but we can't say whether a field of a the local class instance is more dominant than an argument or not)
+- Locally constructed values are the least dominant, they just _might_ survive a return.
+
+So when we attach a value a to value b, if the lifetime of b is more dominant, a has to inherit that lifetime, as long as the reference exists. This implies that any value attached to a also inherits that lifetime, unless it has a more dominant lifetime itself. When we detach a from b, that change in lifetime again propagates through the values attached to a. Moreover if a is attached to b,c and d, and the dominance order is b > c > d, and we detach a from b, it has to inherit the next most dominant lifetime of c.
+
+Question: How do we implement this efficiently? 
+
 
 ##### Functions
 
@@ -133,7 +179,6 @@ we store a ref to the object to another object that is marked either
 - black: same situation as after checking a grey one, 
 We then could either mark 
 the allocated object grey or check all references we've stored in the object, and then mark it black, too.
-
 
 
 
