@@ -69,10 +69,10 @@ For every step of the program we have to know, given the current environment/sta
 ##### Lifetimes of values
 
 First, how do values get into our scope?
-1. they are constructed in this scope or in a subscope (in a function we call)
-2. they are accessed via function arguments
-3. they are accessed via fields of the class instance of the current method
-4. they are accessed via static fields
+    1. they are constructed in this scope or in a subscope (in a function we call)
+    2. they are accessed via function arguments
+    3. they are accessed via fields of the class instance of the current method
+    4. they are accessed via static fields
 
 consider this:
 
