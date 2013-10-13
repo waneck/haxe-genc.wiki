@@ -2,11 +2,10 @@
 1. calls
     all-dynamic calls need some kind of wrapper, how should that look like?
 2. field access
+    1.   how do we access fields dynamically?
+    2.   how do we access and store unknown fields?
 
-    2.1  how do we access fields dynamically?
-    2.2  how do we access and store unknown fields?
-
-4. Std.is (especially inheritance)
+3. Std.is (especially inheritance)
    
 
 ##Approaches
