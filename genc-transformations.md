@@ -29,6 +29,9 @@ Split constructor in three parts:
 2. Replace `TTry` with switch over `setjmp`.
 3. Replace `TThrow` with call to `longjmp`.
 4. Replace `TArrayDecl` with initialization call.
+5. Replace `TSwitch` over string with something that compiles.
+
+**After running this reduction, we should not add any of the replaced nodes.**
 
 ### Default value handling
 
@@ -54,6 +57,8 @@ TODO
 ### Var declarations
 
 Find all variables that are not declared at the beginning of a block, move declaration to beginning of block and replace with assignment if exists.
+
+**This should probably be the last filter to run.**
 
 ### Type checking
 
