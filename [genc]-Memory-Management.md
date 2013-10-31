@@ -191,65 +191,6 @@ something along the lines of
     type state = {global:value set, instance: value set, local: value set}
     type evalfunc = state -> ~arguments:value set -> side_effect list * state
 
-##### Branches (old)
-
-While we want to evaluate all branches, we of course can't just evaluate them one after another, letting each branch modify some shared state. Instead, we use an immutable datastructure for the state, and after evaluating each of the branches with exactly the same input-state, we merge the side-effects these branches might cause. A trivial example:
-
-    function one(b:{a:EnumA}) {
-        if (cond) b.a = A1(1)[1] else b.a = A2("foo")[2];
-    }
-    function two(b:{a:EnumA}) {
-        if (cond) b.a = A1(1)[1] else if (cond2) b.a = A2("foo")[2];
-    }
-
-1. before the branch, b.a holds some value [0]
-2. we construct a new EnumA value in both branches, and assign it to field b.a.
-3. after we have evaluated the branches
-  - for function one:
-a set of potential values [1|2] is bound to the slot representing b.a. Value [0] can't be bound to the slot anymore, because in every branch there has been an assignment of a different value.
-  - for function two:
-this is equivalent, except for the fact that there might not have been any assignment to b.a, value [0] could still be bound, and hence the set of potential values is [0|1|2].
-
-IOW, we have to take the exhaustiveness of assignments in alternative branches into account to accurately determine the potential lifetime of values.
-
-#### Classification
-
-It's obvious that we have many different scenarios to consider, to come up with a solid implementation, we have to deal with every single one of them. The first challenge is to identify these scenarios. 
-
-
-## GC
-
-As we need something to get going, here some thoughts on the GC:
-
-roots: all statics and references on the stack and in registers, IOW, all objects that can currently be reached directly or while travelling down the stack.
-
-tricolor (white grey black) mark & sweep, what do the colors mean
-
-- at the beginning of the marking phase:
-    - grey:  all roots are initially grey - (reachable, but the references haven't all been checked yet) 
-    - white: everything else              - (haven't been reached so far)
-    - black: empty set
-
-- during the marking phase
-    - white: haven't been reached so far
-    - grey:  live objects that are reachable, but the references haven't all been checked yet
-    - black: live objects that definitely don't reference garbage (IOW reference only black and grey and never white)
-
-- after a GC cycle is completed
-    - black: live objects 
-    - white: unreachable objects, garbage.
-    - grey:  empty set after a cycle is completed
-
-why is this clever? While a naive mark & sweep has to stop the program for a whole mark+sweep cycle, the tricolor invariants can, to a certain extent, be maintained while the program is running. 
-
-Consider an allocation in the middle of the marking phase, while we have some black and grey objects:
-we store a ref to the object to another object that is marked either
-- white:  
-- grey:  in this case we check its references. After that step it's a black object.
-- black: same situation as after checking a grey one, 
-We then could either mark 
-the allocated object grey or check all references we've stored in the object, and then mark it black, too.
-
 
 
 
