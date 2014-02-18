@@ -15,9 +15,9 @@
 ### Constructor
 
 Split constructor in three parts:
-   1. An `_alloc` method allocating memory, assigning the instance VTable field and returning a pointer to it (called by `Type.createEmptyInstance`).
-   2. An `_init` method containing the original user code (called through `super()`).
-   3. The normal `new` method calling `_alloc`, `_init` and returning a pointer to `this`.
+   1. A `hx_alloc` method allocating memory, assigning the instance VTable field and returning a pointer to it (called by `Type.createEmptyInstance`).
+   2. A `hx_initInstance` method containing the original user code (called through `super()` from a child class).
+   3. The normal `new` method calling `hx_alloc`, `hx_initInstance` and returning a pointer to `this`.
 
 ***
 
