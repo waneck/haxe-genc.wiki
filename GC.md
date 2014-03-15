@@ -19,6 +19,7 @@ As far as the GC is concerned there are three kinds of objects WRT references (R
  1. objects that can and likely do contain references to other objects. References might be null, hence just likely
  2. objects that do not contain references to other objects (objects consisting of basic types only)
  3. objects of "type" Dynamic that potentially contain references to other objects, which is unknown at compile-time.
+
 Further there are two kinds of objects WRT the write barrier (which kicks in when an object is marked black) (WBKind): 
  1. Arrays (tables in lua) which are marked gray in case they're written to
  2. All others which are traversed immediately and hence remain black in case they're written to.
