@@ -7,6 +7,18 @@ Mutator: The actual program being executed, as opposed to the garbage collector.
 Object:  Any chunk of memory allocated from the GC
 Root:    Roots are the references to objects that are reachable at the start of a collection cycle, including every reference in registers, on the stack and in static vars.
 
+# Memory layout & allocator
+We have several memory pools for objects, where the object sizes are powers of 2. Each such pool has a bitmap for the mark bits, and a bitmap for the allocator(free stack). On 64 bit systems, these pools reserve a large range of virtual memory, the actually used memory can be extended on demand. This way we obtain one large linear array per object size, which makes the mapping from an index in that array to the respective bits in the bitmaps trivial. 
+
+As an example let's take object sizes of 16,32,128 and 256 bytes, and let's assume a maximum of 2^20 (ca. one million) objects. We need one bit per object for each the free stack and the mark bits.
+
+16:  [128KB freestack bitmap][128KB mark bitmap][16MB data]
+32:  [128KB freestack bitmap][128KB mark bitmap][32MB data]
+128: [128KB freestack bitmap][128KB mark bitmap][128MB data]
+256: [128KB freestack bitmap][128KB mark bitmap][256MB data]
+
+The required space for freestack and mark bits remains constant for a maximum object size, only the data area varies. 
+
 There are two kinds of GC phases a program might be in:
   1.  the mark phase
   2. the sweep phase
@@ -42,7 +54,12 @@ Now the mutator  is running, objects are being allocated from the GC. (In the cu
 
 When we store a reference into a white or a black object (the grey bit is cleared) the write barrier kicks in:
 1. The grey bit is set
-2. the object is pushed to the greystack via the SSB (an intermediate buffer) in case it's black. 
+2. the object is pushed to the greystack via the SSB (an intermediate buffer) in case it's black. The check for the mark bit can be done either when the objects are pushed to the SSB or when they're forwarded from the SSB to the greystack (profile both cases). 
 
 When we store a reference into a light- or dark-grey object, we don't have to take further action, the color remains the same.
+
+Every time the GC runs, it processes some items from the greystack. When the greystack is empty, the marking phase is done, and we can switch to the sweep phase. 
+
+
+
 
