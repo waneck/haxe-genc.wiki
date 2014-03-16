@@ -1,13 +1,12 @@
-
 # Memory layout & allocator
 We have several memory pools for objects, where the object sizes are powers of 2. Each such pool has a bitmap for the mark bits, and a bitmap for the allocator(free stack). On 64 bit systems, these pools reserve a large range of virtual memory, the actually used memory can be extended on demand. This way we obtain one large linear array per object size, which makes the mapping from an index in that array to the respective bits in the bitmaps trivial. 
 
 As an example let's take object sizes of 16,32,128 and 256 bytes, and let's assume a maximum of 2^20 (ca. one million) objects. We need one bit per object for each the free stack and the mark bits.
 
-16:  [128KB freestack bitmap][128KB mark bitmap][16MB data]
-32:  [128KB freestack bitmap][128KB mark bitmap][32MB data]
-128: [128KB freestack bitmap][128KB mark bitmap][128MB data]
-256: [128KB freestack bitmap][128KB mark bitmap][256MB data]
+- 16:  [128KB freestack bitmap][128KB mark bitmap][16MB data]
+- 32:  [128KB freestack bitmap][128KB mark bitmap][32MB data]
+- 128: [128KB freestack bitmap][128KB mark bitmap][128MB data]
+- 256: [128KB freestack bitmap][128KB mark bitmap][256MB data]
 
 The required space for freestack and mark bits remains constant for a maximum object size, only the data area varies. 
 
