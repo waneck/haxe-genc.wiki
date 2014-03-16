@@ -1,11 +1,3 @@
-# Algorithm
-
-The basic algorithm is adopted from LuaJit 3.0: [New-Garbage-Collector](http://wiki.luajit.org/New-Garbage-Collector).
-
-Terms:
-Mutator: The actual program being executed, as opposed to the garbage collector.
-Object:  Any chunk of memory allocated from the GC
-Root:    Roots are the references to objects that are reachable at the start of a collection cycle, including every reference in registers, on the stack and in static vars.
 
 # Memory layout & allocator
 We have several memory pools for objects, where the object sizes are powers of 2. Each such pool has a bitmap for the mark bits, and a bitmap for the allocator(free stack). On 64 bit systems, these pools reserve a large range of virtual memory, the actually used memory can be extended on demand. This way we obtain one large linear array per object size, which makes the mapping from an index in that array to the respective bits in the bitmaps trivial. 
@@ -18,6 +10,17 @@ As an example let's take object sizes of 16,32,128 and 256 bytes, and let's assu
 256: [128KB freestack bitmap][128KB mark bitmap][256MB data]
 
 The required space for freestack and mark bits remains constant for a maximum object size, only the data area varies. 
+
+# Algorithm
+
+The basic algorithm is adopted from LuaJit 3.0: [New-Garbage-Collector](http://wiki.luajit.org/New-Garbage-Collector).
+
+Terms:
+
+ - Mutator: The actual program being executed, as opposed to the garbage collector.
+ - Object:  Any chunk of memory allocated from the GC
+ - Root:    Roots are the references to objects that are reachable at the start of a collection cycle, including every reference in registers, on the stack and in static vars.
+
 
 There are two kinds of GC phases a program might be in:
   1.  the mark phase
