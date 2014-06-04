@@ -1,3 +1,39 @@
+# Objects & Type Parameters
+A precise GC needs to know where references are stored in objects. Type parameters can be either reference or value types, hence we need to store that info in instances of generic types, closures and have to pass it in calls to generic functions. 
+
+The proposed layout uses 3 bits for every type parameter, which allows to encode
+ - 0 -    reference types
+ - 1 -  8 bit value "
+ - 2 - 16 bit value "
+ - 3 - 32 bit value "
+ - 4 - 64 bit value "
+for now, and we have 3 more for future use.
+
+object header:
+
+[16 bits type tag][GC grey flag][GC value-type flag?][?][45 bits for 15 type parameters max]
+
+this could be extended by as many 64 bit fields as required. 
+
+When marking an object, the GC knows about non-TP fields by looking up the info using the type-tag, and about TP-fields using the info stored in the object header. 
+
+All type parameters start as arguments to functions at some point. We want to avoid having to specialize every function/constructor call, we want to avoid trashing the cache by constantly looking up type-parameter info somewhere, so we'd ideally pass it on via the stack. 
+
+For generic classes, enums, closures and anons we have to store that info within the objects.
+Because we don't know whether an argument to a closure is actually a type-parameter or not, we have to pass that info for _every_ argument, regardless whether an argument is a TP originally or not.
+
+We do that by adding a 64bit field to the closures arguments, which limits us to 21 arguments (because we need 3 bits per parameter), for now. 
+Other generic functions are limited to 21 arguments that are type parameters, for now, they are passed in the same way. 
+
+If we construct an instance of a type with TPs, we need to know the TP info. There are only three options where that can come from: 
+1. It's a concrete type, so we just know it.
+2. We are inside a method of a class instance, and the type parameter in question is also a parameter to `this`, in that case we look up the info from `this`' object header.
+3. We are in a generic function, in that case the necessary info is passed to us as function argument. 
+
+As a not-quite-accurate-but-good-enough-to-get-the-idea illustration see: https://gist.github.com/ousado/43d11fec19a1ed44bc09
+
+
+
 # Memory layout & allocator
 We have several memory pools for objects, where the object sizes are powers of 2. Each such pool has a bitmap for the mark bits, and a bitmap for the allocator(free stack). On 64 bit systems, these pools reserve a large range of virtual memory, the actually used memory can be extended on demand. This way we obtain one large linear array per object size, which makes the mapping from an index in that array to the respective bits in the bitmaps trivial. 
 
