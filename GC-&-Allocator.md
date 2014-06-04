@@ -32,6 +32,41 @@ If we construct an instance of a type with TPs, we need to know the TP info. The
 
 As a not-quite-accurate-but-good-enough-to-get-the-idea illustration see: https://gist.github.com/ousado/43d11fec19a1ed44bc09
 
+As an example for calling a generic function/accessing type parameters in pseudo-C/Haxe code:
+
+    class C<T> {
+        var class_bits:UInt64;
+        var t:T;
+        
+        function f<V,U>(f_bits:UInt64,a:U,s:String,b:V){
+            
+            var t_bits   = c_bits; // has type parameter in the correct position 0 (bits 0-2)
+            
+                // we calculate the bits argument as follows:
+                // var MASK = ( 7 << (dest.pos*3))
+                // if origin.pos 
+                //    <  dest.pos: MASK & (origin << ((dest.pos - origin.pos)*3))
+                //    == dest.pos: MASK & origin
+                //    >  dest.pos: MASK & (origin >> ((origin.pos - dest.pos)*3))
+                // so:
+                
+                // T has pos 0 in class_bits (origin) and pos 0 in call_bits (dest)
+                call_bits  =  7 & class_bits;
+                // U has pos 1 in f_bits (origin) and pos 2 in call_bits (dest)
+                call_bits  |= (7 << (3*2)) & (f_bits  << ((2 - 1)*3));
+                // V has pos 0 in f_bits (origin) and pos 1 in call_bits (dest)
+                call_bits  |= (7 << (3*1)) & (f_bits << ((1 - 0) * 3));
+                
+                callMe(call_bits,t,v,u);
+            
+        }
+        
+        static function callMe<T,V,U>(bits:UInt64,t:T,v:V,u:U){
+            
+        }
+        
+    }
+
 
 
 # Memory layout & allocator
