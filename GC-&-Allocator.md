@@ -109,7 +109,7 @@ this specific size (that is, objects where 2**n >= object_size < 2**(n+1))
 ### Writing to objects I
 
 We only write references to ref_types, obviously. When we encounter an object, and write
-a reference to it, we check whether the grey bit is set. If so, we don't take any further action.
+a reference to it, we check whether the gray bit is set. If so, we don't take any further action.
 
 ```Haxe
 
@@ -133,9 +133,7 @@ a reference to it, we check whether the grey bit is set. If so, we don't take an
 
 Now the GC starts marking and traversing objects from the roots, and eventually meets our object, which means that it's reachable. It was light-gray, now it's marked as reachable (mark-bit turned black), and the gray bit remains set - it turned into a dark-gray object. At this point it's also pushed onto the graystack.
 
-
-
-While the object is dark-grey, it can still be written to by only checking the gray bit.
+While the object is dark-gray, it can still be written to by only checking the gray bit.
 
 ### Marking II
 
