@@ -78,7 +78,8 @@ Possible optimizations include:
 
 - if there's just one parameter in the TP-info, avoid &-ing
 - if we're shifting the TP at origin.pos 0 to the last dest.pos, avoid &-ing
-
+- if we know that we don't need the TPs inside the function for constructing an instance, or calling another generic function that does, recursively, just pass 0, as that's the only reason for passing the TPs.
+(hum, actually we still might need it for boxed value types, but that's not passing a TP, technically, so yes)
 
 
 
