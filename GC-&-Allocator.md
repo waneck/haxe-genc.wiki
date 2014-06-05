@@ -84,6 +84,7 @@ Possible optimizations include:
 Now that we have this info, we can use it to mark our objects, for instance:
 
 ```Haxe
+
 @:enum abstract MarkE {
     var ref_type    = 0;
     var val_type    = 1;
@@ -97,7 +98,7 @@ class Marking {
         N   :  4,
         data: [type_param,val_type,ref_type,ref_type]
     }
-    var ref_data = [..., C_T_desc ,...];
+    var ref_data = [_, C_T_desc ,_];
 
     function mark(v:GC_t){
         
@@ -122,6 +123,7 @@ class Marking {
         }
     }
 }
+
 ```
 
 
