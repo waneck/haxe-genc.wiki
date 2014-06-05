@@ -212,7 +212,7 @@ by simply inverting the markbits (set, black bits are cleared, and all others ar
     }
 ```
 
-# A Value-Types Life-Cycle
+# A Non-Traversable Objects Life-Cycle
 
 Value types are a bit different, because they don't have to be traversed. 
 
