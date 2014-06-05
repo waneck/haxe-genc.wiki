@@ -1,4 +1,4 @@
-# Overview
+## Overview
 
 The basic algorithm is adopted from LuaJit 3.0: [New-Garbage-Collector](http://wiki.luajit.org/New-Garbage-Collector).
 
@@ -20,7 +20,7 @@ The basic idea of a tracing GC is that
 Descriptions of the 2 and 3 color algorithms can also be found [here] (http://wiki.luajit.org/New-Garbage-Collector#Two-Color-Mark-&-Sweep). The 4 color algorithm takes this a step further, as explained [here] (http://wiki.luajit.org/New-Garbage-Collector#Quad-Color-Optimized-Incremental-Mark-&-Sweep).
 
 
-# Objects & Type Parameters
+## Objects & Type Parameters
 
 A precise GC needs to know where references are stored in objects. Type parameters can be either reference or value types, hence we need to store that info in instances of generic types, closures and have to pass it in calls to generic functions. 
 
@@ -106,7 +106,7 @@ Possible optimizations include:
 (hum, actually we still might need it for boxed value types, but that's not passing a TP, technically, so yes)
 
 
-# A Traversable Objects Life-Cycle
+## A Traversable Objects Life-Cycle
 
 ### Allocation
 When we allocate an object, we know whether they are value types or not. We also know the exact size of
@@ -132,7 +132,8 @@ this specific size (that is, objects where 2**n >= object_size < 2**(n+1))
 ### Writing to objects I
 
 We only write references to ref_types, obviously. When we encounter an object, and write
-a reference to it, we check whether the gray bit is set. If so, we don't take any further action.
+a reference to it, we check whether the gray bit is set. If so, we don't take any further action. If not,
+see `Write Barrier` below.
 
 ```Haxe
 
@@ -233,7 +234,7 @@ by simply inverting the markbits (set, black bits are cleared, and all others ar
     }
 ```
 
-# A Non-Traversable Objects Life-Cycle
+## A Non-Traversable Objects Life-Cycle
 
 Value types are a bit different, because they don't have to be traversed. 
 
