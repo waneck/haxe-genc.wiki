@@ -3,11 +3,12 @@ A precise GC needs to know where references are stored in objects. Type paramete
 
 The proposed layout uses 3 bits for every type parameter, which allows to encode
  - 0 -    reference types
- - 1 -  8 bit value "
- - 2 - 16 bit value "
- - 3 - 32 bit value "
- - 4 - 64 bit value "
-for now, and we have 3 more for future use.
+ - 1 -    reference to value types
+ - 2 -  8 bit value "
+ - 3 - 16 bit value "
+ - 4 - 32 bit value "
+ - 5 - 64 bit value "
+for now, and we have 2 more for future use.
 
 object header:
 
@@ -81,15 +82,70 @@ Possible optimizations include:
 - if we know that we don't need the TPs inside the function for constructing an instance, or calling another generic function that does, recursively, just pass 0, as that's the only reason for passing the TPs.
 (hum, actually we still might need it for boxed value types, but that's not passing a TP, technically, so yes)
 
-Now that we have this info, we can use it to mark our objects, for instance:
+
+# A Traversable Objects Life-Cycle
+
+### Allocation
+When we allocate an object, we know whether they are value types or not. We also know the exact size of
+the object. We hence also know which pool we're allocating from, because our pool stores only objects of
+this specific size (that is, objects where 2**n >= object_size < 2**(n+1))
+
+```Haxe
+    // this has to be called from the constructor, 
+    // we already know the size of the object, and hence the pool idx,
+    // as well as whether we're dealing with a value type or not
+ 
+    function alloc_specific( pool_idx:Int, is_valtype:Bool):GC_t{
+        var obj:GC_t = area.pool[idx].alloc();
+        if (!is_valtype){
+            obj.set_light_gray();
+        } else {
+           // do nothing, object stays white, optionally for possible val-types (type parameters):
+           obj.set_valtype();
+        }
+        return obj;
+    }
+```
+### Writing to objects I
+
+We only write references to ref_types, obviously. When we encounter an object, and write
+a reference to it, we check whether the grey bit is set. If so, we don't take any further action.
 
 ```Haxe
 
+    // we have to call this after writing a non-null reference to the object.
+    function on_write_reference(obj:GC_t){
+        if (obj.is_gray() && !obj.is_valtype){ // we might need is_valtype here for type parameters
+            // do nothing
+        } else {
+            // triggered write barrier
+            obj.set_gray();
+            if (obj.is_black()){
+                graystack.push(obj);
+            } else {
+                // do nothing
+            }
+        }
+    }
+```
+
+### Marking I
+
+Now the GC starts marking and traversing objects from the roots, and eventually meets our object, which means that it's reachable. It was light-gray, now it's marked as reachable (mark-bit turned black), and the gray bit remains set - it turned into a dark-gray object. At this point it's also pushed onto the graystack.
+
+```Haxe
+
+While the object is dark-grey, it can still be written to by only checking the gray bit.
+
+### Marking II
+
+The next transition happens, when the GC pops the object from the graystack - It traverses all the objects references (sets their mark-bit black and pushes them on the graystack, as per above ), and after that the object doesn't have unchecked refs anymore, the gray bit can be cleared. The object is black now.
+
 @:enum abstract MarkE {
-    var ref_type    = 0;
-    var val_type    = 1;
-    var type_param  = 2;
-    
+    var ref_type     = 0; // a reference
+    var val_ref_type = 1; // a reference to a value type
+    var val_type     = 2; // a value type
+    var type_param   = 3; // either a val_type, a ref_type or a val_type_ref
 }
 
 class Marking {
@@ -106,14 +162,16 @@ class Marking {
         var tp_mask  = 7;
         
         for (idx in 0...ref_d.N) switch data[idx] {
-            case ref_type:   mark_ref(v,idx);
-            case val_type:   // do nothing
-            case type_param: // check our TP info
-                if (tp_mask & v.class_bits > 0){
-                    mark_ref(v,idx);
+            case ref_type:     mark_ref(v,idx);
+            case val_type:     // do nothing
+            case val_ref_type: mark_black(v);
+            case type_param:   // check our TP info
+                switch (tp_mask & v.class_bits){
+                    case ref_type:     mark_ref(v,idx);
+                    case val_ref_type: mark_black(v);
+                    case _:            // do nothing
                 }
                 tp_mask <<= 3;
-                
         }
     }
     
@@ -123,9 +181,55 @@ class Marking {
         }
     }
 }
-
 ```
 
+### Write Barrier
+
+If the object is written to now, we have an issue - because black objects may never refer to non-gray objects, we have to traverse the new reference, too. We prepare for this by setting the gray flag and pushing it onto the graystack again. This scenario is called "triggering the write barrier" in the Lua GCs description. 
+
+### Sweeping
+
+Now we reach a point where we have consumed the whole graystack - there's nothing to be done for the GC, except freeing unreachable objects. Here a slightly modified version of Mike Palls crazy optimization kicks in:
+We have a bitmap of markbits and we have a bitmap in our freestack, we can sweep the entire used memory
+by simply inverting the markbits (set, black bits are cleared, and all others are set) and writing them over the freestack bitmap. For any 64-bit item that contains at least one free (set) bit, we push the index of that bitfield on our freestacks stack. IOW, we reinitialize our freestack during the sweep completely:
+
+```Haxe
+    
+    function sweep(){
+        for (pool in area.pools){
+            pool.freestack.idx = 0;
+            for (idx in 0...pool.committed){
+                var segment:UInt64 = pool.markbits[idx];
+                pool.freestack.bitmap[idx] = ~segment;
+                if (segment != 0){
+                    pool.freestack.stack[pool.freestack.idx] = idx;
+                    pool.freestack.idx += 1;
+                }
+            }
+        }
+    }
+```
+
+# A Value-Types Life-Cycle
+
+Value types are a bit different, because they don't have to be traversed. 
+
+### Allocation
+When we allocate them, we set the value-type flag on the object, and leave it white. 
+
+### Marking
+When we encounter a value type in the Mark I phase, we don't push it onto the graystack. Instead, we immediately turn the object black. As we will never write a reference to it, we'll never trigger the write barrier and push it back onto the graystack. This works both for true value types, and accidental value-types (objects with all-value-types type parameters), because we have the value-type flag, that prevents us from doing unnecessary work. 
+
+### Sweeping
+No difference to reference types.
+
+
+
+***
+
+***
+
+***
 
 
 # Memory layout & allocator
