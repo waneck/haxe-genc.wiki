@@ -33,7 +33,7 @@ If we construct an instance of a type with TPs, we need to know the TP info. The
 As a not-quite-accurate-but-good-enough-to-get-the-idea illustration see: https://gist.github.com/ousado/43d11fec19a1ed44bc09
 
 As an example for calling a generic function/accessing type parameters in pseudo-C/Haxe code:
-
+```Haxe
     class C<T> {
 
         var class_bits:UInt64;
@@ -71,7 +71,7 @@ As an example for calling a generic function/accessing type parameters in pseudo
         }
         
     }
-
+```
 Known arguments are hardcoded. ( e.g. a 16-bit Int at position 3: (2 << (3*3)) == 1024 )
 
 Possible optimizations include:
@@ -83,6 +83,7 @@ Possible optimizations include:
 
 Now that we have this info, we can use it to mark our objects, for instance:
 
+```Haxe
     @:enum abstract MarkE {
         var ref_type    = 0;
         var val_type    = 1;
@@ -121,7 +122,7 @@ Now that we have this info, we can use it to mark our objects, for instance:
             }
         }
     }
-
+```
 
 
 
@@ -188,5 +189,4 @@ When we store a reference into a white or a black object (the grey bit is cleare
 When we store a reference into a light- or dark-grey object, we don't have to take further action, the color remains the same.
 
 Every time the GC runs, it processes some items from the greystack. When the greystack is empty, the marking phase is done, and we can switch to the sweep phase. 
-
 
