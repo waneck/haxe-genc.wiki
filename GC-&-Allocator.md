@@ -310,8 +310,7 @@ required changes in genc:
 - closures
 - anons where type parameters are stored
 
-for every such instance, store the tpinfo into the object header, as described in [#Objects-&-Type Parameters]
-
+for every such instance, store the tpinfo into the object header, as described in https://github.com/waneck/haxe-genc/wiki/GC-&-Allocator#objects--type-parameters
 
 
 
