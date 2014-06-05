@@ -320,7 +320,7 @@ Add wrapper code for conditionally handling the writing of references to objects
 for a sequence of writes to the same object within the same frame (can be extended by doing more static analysis later) it'd be great to only wrap the first write to the object. 
 If were in the post-sweep-premark II phase, don't invoke the barrier
 
-    We have to exclude accesses to Struct<T> members, and we need some metadata to mark the code in certain types as runtime-level, preallocated, so the GC has no business in dealing with them. 
+    We have to exclude accesses to Struct`<T>` members, and we need some metadata to mark the code in certain types as runtime-level, preallocated, so the GC has no business in dealing with them. 
 
     in debug mode:
 Additionally, add code that checks whether an object is alive on every access. This means creating wrapper code for both reads and writes, and it means checking every level of deep field accesses. 
