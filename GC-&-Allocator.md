@@ -272,7 +272,7 @@ After a number of minor collections, we start a major one by simply using the ma
 
 ***
 
-## Testing Mode
+## Debug Mode
 
 We want to make sure that we never access a freed object. We can accomplish this by checking the free-flag in our free stack on any read or write object access. While this is expensive because it constantly pollutes the cache, we obtain exact information about which kinds of objects aren't handled correctly.
 
@@ -310,7 +310,33 @@ required changes in genc:
 - closures
 - anons where type parameters are stored
 
-for every such instance, store the tpinfo into the object header, as described in https://github.com/waneck/haxe-genc/wiki/GC-&-Allocator#objects--type-parameters
+For every such instance, store the tpinfo into the object header, as described in  [objects & type parameters](#objects--type-parameters).
+
+3. write barrier & friends
+
+in release mode:
+Add wrapper code for conditionally handling the writing of references to objects, and for writing of TP-typed values to objects (the code checks the object kind, if it's a value type, do nothing) 
+for a sequence of writes to the same object within the same frame (can be extended by doing more static analysis later) it'd be great to only wrap the first write to the object. 
+If were in the post-sweep-premark II phase, don't invoke the barrier
+
+We have to exclude accesses to Struct<T> members, and we need some metadata to mark the code in certain types as runtime-level, preallocated, so the GC has no business in dealing with them. 
+
+in debug mode:
+Additionally, add code that checks whether an object is alive on every access. This means creating wrapper code for both reads and writes, and it means checking every level of deep field accesses. 
+
+4. allocations:
+We store a context with a pointer to the threads allocator in a thread-local var. For every instance, we figure out the object size at compile time (except for array storage, of course),
+so we can directly call the allocation function for a specific pool. If we're allocating a generic type, we check the type parameters. If all type parameters are value types, we're passing is_valtype=true to the allocation function, which sets the respective bit, so the GC knows it doesn't have to traverse that object, and can mark it black immediately, when it encounters it.
+Otherwise that flag is clear. 
+
+
+
+
+
+
+
+
+
 
 
 
