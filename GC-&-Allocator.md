@@ -109,7 +109,7 @@ class Marking {
             case ref_type:   mark_ref(v,idx);
             case val_type:   // do nothing
             case type_param: // check our TP info
-                if (tp_mask & GC_t.class_bits > 0){
+                if (tp_mask & v.class_bits > 0){
                     mark_ref(v,idx);
                 }
                 tp_mask <<= 3;
