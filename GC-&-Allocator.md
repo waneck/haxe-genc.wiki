@@ -300,28 +300,29 @@ TODO: Detailed documentation, 32bit version
 # Implementation
 
 required changes in genc:
+
 1. add the tpinfo bitfield to
-- all generic function and constructor calls
-- all closure calls
+   *  all generic function and constructor calls
+   *  all closure calls
 
 2. identify instantiations of
-- generic classes
-- generic enums
-- closures
-- anons where type parameters are stored
+    * generic classes
+    * generic enums
+    * closures
+    * anons where type parameters are stored
 
-For every such instance, store the tpinfo into the object header, as described in  [objects & type parameters](#objects--type-parameters).
+    For every such instance, store the tpinfo into the object header, as described in  [objects & type parameters](#objects--type-parameters).
 
 3. write barrier & friends
 
-in release mode:
+    in release mode:
 Add wrapper code for conditionally handling the writing of references to objects, and for writing of TP-typed values to objects (the code checks the object kind, if it's a value type, do nothing) 
 for a sequence of writes to the same object within the same frame (can be extended by doing more static analysis later) it'd be great to only wrap the first write to the object. 
 If were in the post-sweep-premark II phase, don't invoke the barrier
 
-We have to exclude accesses to Struct<T> members, and we need some metadata to mark the code in certain types as runtime-level, preallocated, so the GC has no business in dealing with them. 
+    We have to exclude accesses to Struct<T> members, and we need some metadata to mark the code in certain types as runtime-level, preallocated, so the GC has no business in dealing with them. 
 
-in debug mode:
+    in debug mode:
 Additionally, add code that checks whether an object is alive on every access. This means creating wrapper code for both reads and writes, and it means checking every level of deep field accesses. 
 
 4. allocations:
