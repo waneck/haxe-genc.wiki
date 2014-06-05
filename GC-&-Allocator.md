@@ -133,13 +133,15 @@ a reference to it, we check whether the grey bit is set. If so, we don't take an
 
 Now the GC starts marking and traversing objects from the roots, and eventually meets our object, which means that it's reachable. It was light-gray, now it's marked as reachable (mark-bit turned black), and the gray bit remains set - it turned into a dark-gray object. At this point it's also pushed onto the graystack.
 
-```Haxe
+
 
 While the object is dark-grey, it can still be written to by only checking the gray bit.
 
 ### Marking II
 
 The next transition happens, when the GC pops the object from the graystack - It traverses all the objects references (sets their mark-bit black and pushes them on the graystack, as per above ), and after that the object doesn't have unchecked refs anymore, the gray bit can be cleared. The object is black now.
+
+```Haxe
 
 @:enum abstract MarkE {
     var ref_type     = 0; // a reference
