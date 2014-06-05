@@ -278,9 +278,6 @@ We want to make sure that we never access a freed object. We can accomplish this
 
 For testing the thoroughness of the marking implementation, we can introduce a second, full mark-phase directly before the sweep phase, before the mutator has allocated any new object after draining the graystack. If we fail to mark objects using the actual algorithm we should hopefully be able to detect that during this phase. For the detection of certain problems, e.g. the false attribution of type parameter info, this test should check any possible references, even if they aren't marked as such.
 
-
-
-
 ***
 
 # Memory layout & allocator
@@ -294,4 +291,29 @@ As an example let's take object sizes of 16,32,128 and 256 bytes, and let's assu
 - 128: [192KB freestack bitmap+int array][192KB greystack bitmap+int array][128KB mark bitmap][128MB data]
 - 256: [192KB freestack bitmap+int array][192KB greystack bitmap+int array][128KB mark bitmap][256MB data]
 
-The required space for freestack,greystack and mark bits remains constant for a given maximum number of  objects, only the data area varies. 
+The required space for freestack,greystack and mark bits remains constant for a given maximum number of  objects, only the size of data area varies. 
+
+TODO: Detailed documentation, 32bit version
+
+***
+
+# Implementation
+
+required changes in genc:
+1. add the tpinfo bitfield to
+- all generic function and constructor calls
+- all closure calls
+
+2. identify instantiations of
+- generic classes
+- generic enums
+- closures
+- anons where type parameters are stored
+
+for every such instance, store the tpinfo into the object header, as described in [#Objects-&-Type Parameters]
+
+
+
+
+
+
