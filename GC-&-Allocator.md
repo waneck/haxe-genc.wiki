@@ -95,23 +95,23 @@ class Marking {
     
     var C_T_desc:RefData = {
         N   :  4,
-        data: [ type_param, val_type, ref_type, ref_type]
+        data: [type_param,val_type,ref_type,ref_type]
     }
-    var ref_data = [ _, _, _, C_T_desc, _];
+    var ref_data = [..., C_T_desc ,...];
 
     function mark(v:GC_t){
         
         var ref_d    = ref_data[v.type_tag];
-        var tp_shift = 0;
+        var tp_mask  = 7;
         
         for (idx in 0...ref_d.N) switch data[idx] {
             case ref_type:   mark_ref(v,idx);
             case val_type:   // do nothing
             case type_param: // check our TP info
-                if ((7 << tp_shift) & GC_t.class_bits > 0){
+                if (tp_mask & GC_t.class_bits > 0){
                     mark_ref(v,idx);
                 }
-                tp_shift += 3;
+                tp_mask <<= 3;
                 
         }
     }
