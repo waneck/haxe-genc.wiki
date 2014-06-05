@@ -212,11 +212,14 @@ class Marking {
 
 If the object is written to now, we have an issue - because black objects may never refer to non-gray objects, we have to traverse the new reference, too. We prepare for this by setting the gray flag and pushing it onto the graystack again. This scenario is called "triggering the write barrier" in the Lua GCs description. 
 
-### Sweeping
+### Major Sweep
 
 Now we reach a point where we have consumed the whole graystack - there's nothing to be done for the GC, except freeing unreachable objects. Here a slightly modified version of Mike Palls crazy optimization kicks in:
 We have a bitmap of markbits and we have a bitmap in our freestack, we can sweep the entire used memory
-by simply inverting the markbits (set, black bits are cleared, and all others are set) and writing them over the freestack bitmap. For any 64-bit item that contains at least one free (set) bit, we push the index of that bitfield on our freestacks stack. IOW, we reinitialize our freestack during the sweep completely:
+by simply inverting the markbits (set, black bits are cleared, and all others are set) and writing them over the freestack bitmap. For any 64-bit item that contains at least one free (set) bit, we push the index of that bitfield on our freestacks stack. 
+After that, we clear all the mark-bits, by simply zeroing out the complete marking bitmap.
+
+IOW, we reinitialize our freestack during the sweep:
 
 ```Haxe
     
@@ -248,14 +251,26 @@ When we encounter a value type in the Mark I phase, we don't push it onto the gr
 ### Sweeping
 No difference to reference types.
 
+## After the Sweep
+
+### Write Barrier II
+After the sweep phase we have only white objects left. We left the val_type bit untouched, but cleared all grey bits. This means that when we write to a traversable object, we have to check its mark bit. If the mark bit is black, we have to follow the procedure described in `Writer Barrier I`. This is a bit unfortunate, since directly after the sweep phase, not a single object is black, and the check for the mark bit is relatively expensive (compared to newly allocated objects, where the gray bit is set directly).
+
+#### Optimization Opportunity Or Stupid? 
+As one optimization, we could think about introducing a post-sweep, pre-mark-II phase. In this phase we know that no single black object exists, so whenever we encounter a white traversable object, we can safely set the gray bit, and we're as good as in the newly allocated phase. When we mark objects, we turn them black but we do not clear the gray flag, and we do not remove them from the graystack (this requires a a different way of accessing the graystack, which is not hard to do, however, because it's just a bitfield, so we can process 64 candidates at a time). At some point, the GC has accumulated a certain amount of objects on the graystack, and we switch over to the regular marking-phase, which involves removing objects from the graystack and marking them black by clearing the gray flag. From now on the write barrier triggers as usual.
+
+## Generational Mode
+
+Another optimization might be the generational mode described in the Lua GC documentation: The introduction of a minor sweep & mark mode.
+
+### Minor Mark & Sweep Mode
+
+In this mode, the sweep phase is modified to prepare for a following minor collection - instead of marking objects white after sweeping, the GC leaves them black. It keeps track of newly allocated objects by allocating them from different regions in our allocator (we could e.g. do this by adding a second base-index per pool, that is only used during a minor collection), in which then _only_ newly allocated objects live. The write barrier triggers as normal, so black survivors are marked dark-gray and pushed on the graystack. These are the "minor roots" - the GC traverses these (and only these) to establish which of the newly allocated objects are reachable. When there are no more dark-gray objects to process, the GC sweeps only the regions with new objects, and hence only frees unreachable newly allocated objects, the young generation, without having to move objects around.
+
+After a number of minor collections, we start a major one by simply using the major marking mode - traversing all objects from the roots, with a subsequent major sweep.
 
 
 ***
-
-***
-
-***
-
 
 # Memory layout & allocator
 
@@ -269,4 +284,3 @@ As an example let's take object sizes of 16,32,128 and 256 bytes, and let's assu
 - 256: [192KB freestack bitmap+int array][192KB greystack bitmap+int array][128KB mark bitmap][256MB data]
 
 The required space for freestack,greystack and mark bits remains constant for a given maximum number of  objects, only the data area varies. 
-
