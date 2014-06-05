@@ -188,15 +188,16 @@ class Marking {
         for (idx in 0...ref_d.N) switch data[idx] {
             case ref_type:     mark_ref(v,idx);
             case val_type:     // do nothing
-            case val_ref_type: mark_black(v);
+            case val_ref_type: mark_ref_black(v,idx);
             case type_param:   // check our TP info
                 switch (tp_mask & v.class_bits){
                     case ref_type:     mark_ref(v,idx);
-                    case val_ref_type: mark_black(v);
+                    case val_ref_type: mark_ref_black(v,idx);
                     case _:            // do nothing
                 }
                 tp_mask <<= 3;
         }
+        mark_black(v);
     }
     
     function mark_ref(v:GC_t,idx:Int){
@@ -268,5 +269,4 @@ As an example let's take object sizes of 16,32,128 and 256 bytes, and let's assu
 - 256: [192KB freestack bitmap+int array][192KB greystack bitmap+int array][128KB mark bitmap][256MB data]
 
 The required space for freestack,greystack and mark bits remains constant for a given maximum number of  objects, only the data area varies. 
-
 
