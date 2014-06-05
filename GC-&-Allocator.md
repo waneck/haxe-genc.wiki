@@ -270,6 +270,16 @@ In this mode, the sweep phase is modified to prepare for a following minor colle
 
 After a number of minor collections, we start a major one by simply using the major marking mode - traversing all objects from the roots, with a subsequent major sweep.
 
+***
+
+## Testing Mode
+
+We want to make sure that we never access a freed object. We can accomplish this by checking the free-flag in our free stack on any read or write object access. While this is expensive because it constantly pollutes the cache, we obtain exact information about which kinds of objects aren't handled correctly.
+
+For testing the thoroughness of the marking implementation, we can introduce a second, full mark-phase directly before the sweep phase, before the mutator has allocated any new object after draining the graystack. If we fail to mark objects using the actual algorithm we should hopefully be able to detect that during this phase. For the detection of certain problems, e.g. the false attribution of type parameter info, this test should check any possible references, even if they aren't marked as such.
+
+
+
 
 ***
 
