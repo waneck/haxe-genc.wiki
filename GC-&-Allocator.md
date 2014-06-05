@@ -102,7 +102,7 @@ class Marking {
 
     function mark(v:GC_t){
         
-        var ref_d    = ref_data[v.type_tag];
+        var data     = ref_data[v.type_tag];
         var tp_mask  = 7;
         
         for (idx in 0...ref_d.N) switch data[idx] {
