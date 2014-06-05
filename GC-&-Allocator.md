@@ -35,9 +35,14 @@ As a not-quite-accurate-but-good-enough-to-get-the-idea illustration see: https:
 As an example for calling a generic function/accessing type parameters in pseudo-C/Haxe code:
 
     class C<T> {
+
         var class_bits:UInt64;
         var t:T;
-        
+
+        function new<A,B,T>(new_bits:UInt64){
+            class_bits = 7 & ( new_bits >> ((2-0)*3) );
+        }
+
         function f<V,U>(f_bits:UInt64,a:U,s:String,b:V){
             
             var t_bits   = c_bits; // has type parameter in the correct position 0 (bits 0-2)
@@ -66,6 +71,14 @@ As an example for calling a generic function/accessing type parameters in pseudo
         }
         
     }
+
+Known arguments are hardcoded. ( e.g. a 16-bit Int at position 3: (2 << (3*3)) == 1024 )
+
+Possible optimizations include:
+
+- if there's just one parameter in the TP-info, avoid &-ing
+- if we're shifting the TP at origin.pos 0 to the last dest.pos, avoid &-ing
+
 
 
 
@@ -132,6 +145,5 @@ When we store a reference into a white or a black object (the grey bit is cleare
 When we store a reference into a light- or dark-grey object, we don't have to take further action, the color remains the same.
 
 Every time the GC runs, it processes some items from the greystack. When the greystack is empty, the marking phase is done, and we can switch to the sweep phase. 
-
 
 
