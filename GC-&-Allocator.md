@@ -81,6 +81,48 @@ Possible optimizations include:
 - if we know that we don't need the TPs inside the function for constructing an instance, or calling another generic function that does, recursively, just pass 0, as that's the only reason for passing the TPs.
 (hum, actually we still might need it for boxed value types, but that's not passing a TP, technically, so yes)
 
+Now that we have this info, we can use it to mark our objects, for instance:
+
+    @:enum abstract MarkE {
+        var ref_type    = 0;
+        var val_type    = 1;
+        var type_param  = 2;
+        
+    }
+
+    class Marking {
+        
+        var C_T_desc:RefData = {
+            N   :  4,
+            data: [type_param,val_type,ref_type,ref_type]
+        }
+        var ref_data = [..., C_T_desc ,...];
+
+        function mark(v:GC_t){
+            
+            var ref_d    = ref_data[v.type_tag];
+            var tp_shift = 0;
+            
+            for (idx in 0...ref_d.N) switch data[idx] {
+                case ref_type:   mark_ref(v,idx);
+                case val_type:   // do nothing
+                case type_param: // check our TP info
+                    if ((7 << tp_shift) & GC_t.class_bits > 0){
+                        mark_ref(v,idx);
+                    }
+                    tp_shift += 3;
+                    
+            }
+        }
+        
+        function mark_ref(v:GC_t,idx:Int){
+            if (v[idx] != null){
+                pool.graystack.push(v[idx]);
+            }
+        }
+    }
+
+
 
 
 # Memory layout & allocator
