@@ -30,7 +30,7 @@ function f(cond){
 }
 ```
 
-A scope in that context can be either a functions root scope, or the scope of a loop within a root scope. 
+A scope in that context can be either a functions root scope, or the scope of a loop within a root scope. Whether a closure is classified as being created conditionally has to be decided individually for every scope enclosing the closure. In the example below, the closure within is created conditionally from the root scopes perspective, and unconditionally from the loop scopes perspective, which makes it eligible as the host for captured vars in the loot scope, but not for those in the root scope. 
 
 ```haxe
 function f(cond){
