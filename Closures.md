@@ -39,8 +39,10 @@ function f(cond){
   if(cond) /* we're still in the root scope here */ (function() v+=1)() 
      else /* and here too */ (function() v+=2)()
   for (i in 0...v){ 
-     /* start of a loop scope, captured & modified vars in this scope need their own object,
-        the same rules regarding closures being created (un)conditionally apply here. */
+     /* start of a loop scope, 
+        captured & modified vars in this scope need their own object,
+        the same rules regarding closures being created (un)conditionally
+        apply here. */
      var x = 1;
      (function() x+=1)()
      x +=1;
