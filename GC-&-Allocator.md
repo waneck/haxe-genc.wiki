@@ -1,4 +1,4 @@
-## Overview
+## Overview (most of this needs some updates)
 
 The basic algorithm is adopted from LuaJit 3.0: [New-Garbage-Collector](http://wiki.luajit.org/New-Garbage-Collector).
 
@@ -105,6 +105,44 @@ Possible optimizations include:
 - if we know that we don't need the TPs inside the function for constructing an instance, or calling another generic function that does, recursively, just pass 0, as that's the only reason for passing the TPs. 
 (hum, actually we still might need it for boxed value types, but that's not passing a TP, technically, so yes)
 (hum 2, we also might need them to know whether we have to check for triggering the write barrier, so maybe actually no :) )
+
+## Stack map
+To have a fully precise GC we need knowledge about references stored on the stack (including registers).
+
+In a given stack frame, we create a struct that has enough fields to store all relevant references that can occur in that frame. 
+
+```haxe
+/* 
+implicit StackMap<{v:Option<Int>,v2:R, vlast:Option<Int>}>                */
+function f( ref1 : R, ref2 : R ){
+  /* ref1 and ref2 don't need to be added to the stackmap, because they're in the stackmap of
+     an ancestors frame already. That's a really awesome thing, because it means that
+     in many cases we can avoid having type parameters in the stackmap, which need additional
+     info, which means some encoding overhead. */
+
+  var v = Some(123); // needs to go into the stackmap
+  
+  var v2 : R = SomeClass.get_ref(v); // v2 also needs to go into the stackmap
+
+  if _ {
+    var v3 = Some(123); // -> stackmap
+  } else {
+    var v3 = Some(123); // -> stackmap
+  } 
+  /* BUT we want to avoid for the stackmap to hold references to non-live values,
+  hence we need to reuse fields of the stackmap, which is possible when the former reference 
+    a) isn't live anymore
+    b) has the same kind (from the GCs perspective, which means either valreftype or reftype). 
+  Additionally we *should* set non-live references to null in the stackmap if there will or might be an allocation later, before we've returned from this function (IOW, the stackmap might still be used) 
+  */
+  var v3 = Some(123); // -> stackmap (should use the same field of the stackmap as the above v3's)
+
+  var vlast = Some(123); 
+  /* strictly speaking, vlast doesn't need to go into the stackmap, because there's no allocation, and no function call after this allocation */
+  
+}
+```
+
 
 
 ## A Traversable Objects Life-Cycle
@@ -297,6 +335,9 @@ TODO: Detailed documentation, 32bit version
 
 ***
 
+
+
+
 # Implementation
 
 required changes in genc:
@@ -329,7 +370,6 @@ Additionally, add code that checks whether an object is alive on every access. T
 We store a context with a pointer to the threads allocator in a thread-local var. For every instance, we figure out the object size at compile time (except for array storage, of course),
 so we can directly call the allocation function for a specific pool. If we're allocating a generic type, we check the type parameters. If all type parameters are value types, we're passing is_valtype=true to the allocation function, which sets the respective bit, so the GC knows it doesn't have to traverse that object, and can mark it black immediately, when it encounters it.
 Otherwise that flag is clear. 
-
 
 
 
