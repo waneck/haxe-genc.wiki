@@ -115,11 +115,9 @@ In a given stack frame, we create a struct that has enough fields to store all r
 /* 
 implicit StackMap<{v:Option<Int>,v2:R, vlast:Option<Int>}>                */
 function f( ref1 : R, ref2 : R ){
-  /* ref1 and ref2 don't need to be added to the stackmap, because they're in the stackmap of
-     an ancestors frame already. That's a really awesome thing, because it means that
-     in many cases we can avoid having type parameters in the stackmap, which need additional
-     info, which means some encoding overhead. */
-
+```
+  `ref1 and ref2` don't need to be added to the stackmap, because they're in the stackmap of an ancestors frame already. That's a really awesome thing, because it means that in many/most cases we can avoid having type parameters in the stackmap, which need additional info, which means some encoding overhead. */
+```haxe
   var v = Some(123); // needs to go into the stackmap
   
   var v2 : R = SomeClass.get_ref(v); // v2 also needs to go into the stackmap
@@ -129,17 +127,18 @@ function f( ref1 : R, ref2 : R ){
   } else {
     var v3 = Some(123); // -> stackmap
   } 
-  /* BUT we want to avoid for the stackmap to hold references to non-live values,
-  hence we need to reuse fields of the stackmap, which is possible when the former reference 
+```
+BUT we want to avoid for the stackmap to hold references to non-live values, hence we need to reuse fields of the stackmap, which is possible when the former reference 
     a) isn't live anymore
     b) has the same kind (from the GCs perspective, which means either valreftype or reftype). 
-  Additionally we *should* set non-live references to null in the stackmap if there will or might be an allocation later, before we've returned from this function (IOW, the stackmap might still be used) 
-  */
+Additionally we *should* set non-live references to null in the stackmap if there will or might be an allocation later, before we've returned from this function (IOW, the stackmap might still be used) 
+```haxe
   var v3 = Some(123); // -> stackmap (should use the same field of the stackmap as the above v3's)
 
   var vlast = Some(123); 
-  /* strictly speaking, vlast doesn't need to go into the stackmap, because there's no allocation, and no function call after this allocation */
-  
+```
+strictly speaking, vlast doesn't need to go into the stackmap, because there's no allocation, and no function call after this allocation */
+```  
 }
 ```
 
