@@ -128,9 +128,10 @@ function f( ref1 : R, ref2 : R ){
     var v3 = Some(123); // -> stackmap
   } 
 ```
-BUT we want to avoid for the stackmap to hold references to non-live values, hence we need to reuse fields of the stackmap, which is possible when the former reference 
-    * isn't live anymore
-    * has the same kind (from the GCs perspective, which means either valreftype or reftype). 
+BUT we want to avoid for the stackmap to hold references to non-live values, hence we need to reuse fields of the stackmap, which is possible when the former reference
+
+  * isn't live anymore
+  * has the same kind (from the GCs perspective, which means either valreftype or reftype). 
 Additionally we *should* set non-live references to null in the stackmap if there will or might be an allocation later, before we've returned from this function (IOW, the stackmap might still be used) 
 ```haxe
   var v3 = Some(123); // -> stackmap (should use the same field of the stackmap as the above v3's)
